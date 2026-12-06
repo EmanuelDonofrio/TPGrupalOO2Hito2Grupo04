@@ -251,7 +251,17 @@ La aplicación implementa variables de entorno para evitar la exposición de cre
       -Descripción: Al crear un pedido, se puede realizar indicaciones extra.
     
       -Link al Pull Request: https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/27
+## ApiRest
 
+Documentación interactiva (Swagger UI) disponible en el enlace: `http://localhost:8080/swagger-ui/index.html`
+
+### Platos (`PlatoRestController`)
+* **Integrante:** D'Onofrio Emanuel Humberto
+* **Pull Request:** PR #31 - [Implementación API REST Platos y Swagger](https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/31)
+* **Endpoints implementados:**
+   * `POST /api/platos`: Crea un nuevo plato validando sus datos (`nombre`, `precioVenta`, `precioCosto`) y opcionalmente lo vincula a una `UnidadVenta` existente mediante `idUnidadVenta`.
+
+   * `GET /api/platos`: Lista los platos filtrando opcionalmente por tres parámetros: `nombre` (búsqueda parcial multipalabra), `precioMin` y `precioMax`.
 
     
     
