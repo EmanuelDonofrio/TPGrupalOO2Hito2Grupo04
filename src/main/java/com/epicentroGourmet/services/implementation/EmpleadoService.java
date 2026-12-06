@@ -90,6 +90,38 @@ public class EmpleadoService {
         }
     }
 
+    public List<Empleado> filtrarEmpleados(UnidadVenta unidadVenta, Integer antiguedad,
+                                           String especialidad, Integer edad) {
+        if (antiguedad != null && antiguedad < 0) {
+            throw new IllegalArgumentException("La antigüedad no puede ser negativa.");
+        }
+        if (edad != null && edad < 0) {
+            throw new IllegalArgumentException("La edad no puede ser negativa.");
+        }
+
+        Cocinero.EspecialidadCocinaEnum especialidadFiltro = null;
+        if (especialidad != null && !especialidad.isBlank()) {
+            try {
+                especialidadFiltro =
+                        Cocinero.EspecialidadCocinaEnum.valueOf(especialidad.trim());
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalArgumentException("La especialidad de cocinero no es válida.");
+            }
+        }
+        Cocinero.EspecialidadCocinaEnum especialidadSeleccionada = especialidadFiltro;
+
+        return obtenerPorUnidadVenta(unidadVenta, true).stream()
+                .filter(empleado -> antiguedad == null
+                        || empleado.calcularAntiguedad() == antiguedad)
+                .filter(empleado -> especialidadSeleccionada == null
+                        || empleado instanceof Cocinero cocinero
+                        && cocinero.getEspecialidad() == especialidadSeleccionada)
+                .filter(empleado -> edad == null
+                        || empleado.getFechaNacimiento() != null
+                        && Period.between(empleado.getFechaNacimiento(), LocalDate.now()).getYears() == edad)
+                .toList();
+    }
+
     public String generarContrasenaAleatoria() {
         StringBuilder contrasena = new StringBuilder(LONGITUD_CONTRASENA);
 
