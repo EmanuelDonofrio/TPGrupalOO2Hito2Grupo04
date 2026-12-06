@@ -18,4 +18,7 @@ public interface IPlatoService {
 
     List<Plato> obtenerPlatosCriticos(List<Plato> platos, double umbralPorcentual);
 
+    Plato crearDesdeApi(Plato plato, Long idUnidadVenta);
+    List<Plato> buscarConFiltros(String nombre, Double precioMin, Double precioMax);
+
 }

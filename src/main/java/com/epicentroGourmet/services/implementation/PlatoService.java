@@ -4,6 +4,7 @@ import com.epicentroGourmet.entities.UnidadVenta;
 import com.epicentroGourmet.entities.Empleado;
 import com.epicentroGourmet.repositories.IEmpleadoRepository;
 import com.epicentroGourmet.repositories.IPlatoRepository;
+import com.epicentroGourmet.repositories.IUnidadVentaRepository;
 import com.epicentroGourmet.services.negocio.IPlatoService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,10 +16,12 @@ public class PlatoService implements IPlatoService {
 
     private final IPlatoRepository platoRepository;
     private final IEmpleadoRepository empleadoRepository;
+    private final IUnidadVentaRepository unidadVentaRepository;
 
-    public PlatoService(IPlatoRepository platoRepository, IEmpleadoRepository empleadoRepository) {
+    public PlatoService(IPlatoRepository platoRepository, IEmpleadoRepository empleadoRepository, IUnidadVentaRepository unidadVentaRepository) {
         this.platoRepository = platoRepository;
         this.empleadoRepository = empleadoRepository;
+        this.unidadVentaRepository = unidadVentaRepository;
     }
 
     @Override
@@ -122,6 +125,57 @@ public class PlatoService implements IPlatoService {
                     double margen = ((p.getPrecioVenta() - p.getPrecioCosto()) / p.getPrecioVenta()) * 100.0;
                     return margen < umbralPorcentual;
                 })
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Plato crearDesdeApi(Plato plato, Long idUnidadVenta){
+        if(plato.getNombre() == null || plato.getNombre().isBlank()){
+            throw new IllegalArgumentException("El nombre del plato es obligatorio.");
+        }
+        if(plato.getPrecioVenta() <= 0 || plato.getPrecioCosto() < 0){
+            throw new IllegalArgumentException("Los precios deben ser valores positivos.");
+
+        }
+
+        Plato platoGuardado = platoRepository.save(plato);
+
+        if(idUnidadVenta != null){
+            UnidadVenta unidad = unidadVentaRepository.findById(idUnidadVenta)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "No existe una unidad de venta con ID " + idUnidadVenta));
+                    unidad.getMenu().add(platoGuardado);
+        }
+        return platoGuardado;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Plato> buscarConFiltros(String nombre, Double precioMin, Double precioMax){
+
+        if(precioMin != null && precioMax != null && precioMin > precioMax){
+            throw new IllegalArgumentException("El precio mínimo no puede ser mayor que el precio máximo.");
+        }
+
+        String[] palabras = (nombre != null && !nombre.isBlank())
+                ? nombre.trim().toLowerCase().split("\\s+")
+                : new String[0];
+
+        return platoRepository.findAll().stream()
+                .filter(p-> {
+                    if(palabras.length == 0) return true;
+                    if(p.getNombre() == null) return false;
+                    String nombrePlato = p.getNombre().toLowerCase();
+                    for(String palabra : palabras){
+                        if(!nombrePlato.contains(palabra)){
+                            return false;
+                        }
+                    }
+                    return true;
+                })
+                .filter(p-> precioMin == null || p.getPrecioVenta() >= precioMin)
+                .filter(p-> precioMax == null || p.getPrecioVenta() <= precioMax)
                 .toList();
     }
 

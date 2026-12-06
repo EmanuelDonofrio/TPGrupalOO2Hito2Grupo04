@@ -35,7 +35,7 @@ public class SecurityConfiguration {
 				.authorizeHttpRequests(auth -> {
 					// Recursos estáticos públicos
 					auth.requestMatchers("/css/*", "/imgs/*", "/js/*", "/vendor/bootstrap/css/*",
-							"/vendor/jquery/*", "/vendor/bootstrap/js/*").permitAll();
+							"/vendor/jquery/*", "/vendor/bootstrap/js/*","/swagger-ui/**", "/v3/api-docs/**", "/api/**", "/error").permitAll();
 
 					auth.requestMatchers("/", "/inicio", "/unidad-venta/**", "/index", "/login", "/logout", "/loginsuccess").permitAll();
 
