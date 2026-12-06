@@ -98,32 +98,53 @@ public class EmpleadoRestController {
             List<Map<String, Object>> respuesta = empleadoService.filtrarEmpleados(
                             responsable.getUnidadVentaACargo(), antiguedad, especialidad, edad)
                     .stream()
-                    .map(empleado -> {
-                        Map<String, Object> datos = new LinkedHashMap<>();
-                        datos.put("idEmpleado", empleado.getIdEmpleado());
-                        datos.put("username", empleado.getUsuario().getUsername());
-                        datos.put("nombre", empleado.getNombre());
-                        datos.put("apellido", empleado.getApellido());
-                        datos.put("dni", empleado.getDni());
-                        datos.put("fechaNacimiento", empleado.getFechaNacimiento());
-                        datos.put("edad", Period.between(
-                                empleado.getFechaNacimiento(), LocalDate.now()).getYears());
-                        datos.put("fechaIngreso", empleado.getFechaIngreso());
-                        datos.put("antiguedad", empleado.calcularAntiguedad());
-
-                        if (empleado instanceof Cocinero cocinero) {
-                            datos.put("tipo", "COCINERO");
-                            datos.put("especialidad", cocinero.getEspecialidad());
-                        } else if (empleado instanceof Cajero cajero) {
-                            datos.put("tipo", "CAJERO");
-                            datos.put("turno", cajero.getTurno());
-                        }
-                        return datos;
-                    })
+                    .map(this::convertirEmpleadoARespuesta)
                     .toList();
             return ResponseEntity.ok(respuesta);
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
         }
+    }
+
+    @Operation(summary = "Obtener todos los empleados activos de la unidad de venta")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Empleados obtenidos correctamente"),
+            @ApiResponse(responseCode = "403", description = "Se requiere el rol RESPONSABLE")
+    })
+    @GetMapping("/todos")
+    @PreAuthorize("hasRole('RESPONSABLE')")
+    public ResponseEntity<List<Map<String, Object>>> obtenerTodosLosEmpleados(
+            Authentication authentication) {
+        Empleado responsable = empleadoService.obtenerEmpleado(authentication.getName());
+        List<Map<String, Object>> respuesta = empleadoService.obtenerPorUnidadVenta(
+                        responsable.getUnidadVentaACargo(), true)
+                .stream()
+                .map(this::convertirEmpleadoARespuesta)
+                .toList();
+        return ResponseEntity.ok(respuesta);
+    }
+
+
+    private Map<String, Object> convertirEmpleadoARespuesta(Empleado empleado) {
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("idEmpleado", empleado.getIdEmpleado());
+        datos.put("username", empleado.getUsuario().getUsername());
+        datos.put("nombre", empleado.getNombre());
+        datos.put("apellido", empleado.getApellido());
+        datos.put("dni", empleado.getDni());
+        datos.put("fechaNacimiento", empleado.getFechaNacimiento());
+        datos.put("edad", empleado.getFechaNacimiento() == null ? null
+                : Period.between(empleado.getFechaNacimiento(), LocalDate.now()).getYears());
+        datos.put("fechaIngreso", empleado.getFechaIngreso());
+        datos.put("antiguedad", empleado.calcularAntiguedad());
+
+        if (empleado instanceof Cocinero cocinero) {
+            datos.put("tipo", "COCINERO");
+            datos.put("especialidad", cocinero.getEspecialidad());
+        } else if (empleado instanceof Cajero cajero) {
+            datos.put("tipo", "CAJERO");
+            datos.put("turno", cajero.getTurno());
+        }
+        return datos;
     }
 }
