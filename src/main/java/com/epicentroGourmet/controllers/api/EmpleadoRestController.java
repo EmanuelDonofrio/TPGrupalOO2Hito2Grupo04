@@ -6,6 +6,7 @@ import com.epicentroGourmet.entities.Cocinero;
 import com.epicentroGourmet.entities.Empleado;
 import com.epicentroGourmet.services.implementation.EmpleadoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,13 +15,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/empleados")
@@ -67,6 +68,60 @@ public class EmpleadoRestController {
             }
 
             return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
+        }
+    }
+
+    @Operation(
+            summary = "Filtrar empleados por antigüedad, especialidad y edad",
+            description = "Todos los filtros son opcionales y se combinan con AND. "
+                    + "Antigüedad y edad se comparan por igualdad en años cumplidos."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Empleados obtenidos correctamente"),
+            @ApiResponse(responseCode = "400", description = "Parámetro de filtro inválido")
+    })
+    @GetMapping
+    @PreAuthorize("hasRole('RESPONSABLE')")
+    public ResponseEntity<?> filtrarEmpleados(
+            @Parameter(description = "Antigüedad del empleado", example = "3")
+            @RequestParam(required = false) Integer antiguedad,
+            @Parameter(description = "Especialidad del empleado", example = "COCINERO")
+            @RequestParam(required = false) String especialidad,
+            @Parameter(description = "Edad del empleado", example = "30")
+            @RequestParam(required = false) Integer edad,
+            Authentication authentication
+    ) {
+        try {
+            Empleado responsable = empleadoService.obtenerEmpleado(authentication.getName());
+            List<Map<String, Object>> respuesta = empleadoService.filtrarEmpleados(
+                            responsable.getUnidadVentaACargo(), antiguedad, especialidad, edad)
+                    .stream()
+                    .map(empleado -> {
+                        Map<String, Object> datos = new LinkedHashMap<>();
+                        datos.put("idEmpleado", empleado.getIdEmpleado());
+                        datos.put("username", empleado.getUsuario().getUsername());
+                        datos.put("nombre", empleado.getNombre());
+                        datos.put("apellido", empleado.getApellido());
+                        datos.put("dni", empleado.getDni());
+                        datos.put("fechaNacimiento", empleado.getFechaNacimiento());
+                        datos.put("edad", Period.between(
+                                empleado.getFechaNacimiento(), LocalDate.now()).getYears());
+                        datos.put("fechaIngreso", empleado.getFechaIngreso());
+                        datos.put("antiguedad", empleado.calcularAntiguedad());
+
+                        if (empleado instanceof Cocinero cocinero) {
+                            datos.put("tipo", "COCINERO");
+                            datos.put("especialidad", cocinero.getEspecialidad());
+                        } else if (empleado instanceof Cajero cajero) {
+                            datos.put("tipo", "CAJERO");
+                            datos.put("turno", cajero.getTurno());
+                        }
+                        return datos;
+                    })
+                    .toList();
+            return ResponseEntity.ok(respuesta);
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
         }
