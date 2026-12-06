@@ -24,3 +24,5 @@ spring:
             enable: true
           ssl:
             trust: smtp.gmail.com
+  springdoc:
+    packages-to-scan: com.epicentroGourket.controllers.api
