@@ -263,6 +263,8 @@ Documentación interactiva (Swagger UI) disponible en el enlace: `http://localho
 
    * `GET /api/platos`: Lista los platos filtrando opcionalmente por tres parámetros: `nombre` (búsqueda parcial multipalabra), `precioMin` y `precioMax`.
 
+
+### Pedidos
 * **Integrante:** Luengo, Agustín Nicolás
 * **Pull Request:** PR #33 https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/33
 * **Endpoints implementados:**
