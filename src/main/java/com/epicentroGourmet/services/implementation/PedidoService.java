@@ -3,6 +3,9 @@ package com.epicentroGourmet.services.implementation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.*;
+import com.epicentroGourmet.dto.PedidoApiResponseDTO;
+
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -233,5 +236,51 @@ public class PedidoService {
         }
 
         return pedidoRepository.obtenerHistorialConDetalles(unidad);
+    }
+    
+    // CONSULTAR PEDIDOS
+    
+    @Transactional(readOnly = true)
+    public List<PedidoApiResponseDTO> buscarPedidosApi(
+            String username,
+            Long idUnidadVenta,
+            LocalDate fechaDesde,
+            LocalDate fechaHasta) {
+
+        User usuario = userRepository.findByUsername(username);
+
+        if (usuario == null ||
+                !(usuario.getEmpleado() instanceof Cajero)) {
+            throw new IllegalArgumentException(
+                    "Solo los cajeros pueden consultar pedidos");
+        }
+
+        Cajero cajero = (Cajero) usuario.getEmpleado();
+        UnidadVenta unidad = cajero.getUnidadVentaACargo();
+
+        if (unidad == null) {
+            throw new IllegalArgumentException(
+                    "El cajero no tiene una unidad asignada");
+        }
+
+        if (idUnidadVenta == null ||
+                !idUnidadVenta.equals(unidad.getIdUnidadVenta())) {
+            throw new IllegalArgumentException(
+                    "Solo podés consultar pedidos de tu unidad de venta");
+        }
+
+        if (fechaDesde == null || fechaHasta == null ||
+                fechaDesde.isAfter(fechaHasta)) {
+            throw new IllegalArgumentException(
+                    "El rango de fechas es inválido");
+        }
+
+        return pedidoRepository.findByPuestoAndFechaCreacionBetween(
+                    unidad,
+                    fechaDesde.atStartOfDay(),
+                    fechaHasta.atTime(LocalTime.MAX))
+                .stream()
+                .map(PedidoApiResponseDTO::desdeEntidad)
+                .toList();
     }
 }
