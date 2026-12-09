@@ -44,4 +44,19 @@ public interface IUnidadVentaRepository extends JpaRepository<UnidadVenta, Long>
         @Param("idFestival") Long idFestival
     );
 
+    @Query("""
+        SELECT u
+        FROM UnidadVenta u
+        WHERE (:nombre IS NULL OR LOWER(u.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')))
+        AND (:tipo IS NULL 
+            OR (TYPE(u) = FoodTruck AND :tipo = 'FOOD_TRUCK') 
+            OR (TYPE(u) = PuestoDesarmable AND :tipo = 'PUESTO_DESARMABLE'))
+        AND (:minimoSuperficie IS NULL OR u.superficie >= :minimoSuperficie)
+    """)
+    List<UnidadVenta> buscarConFiltros(
+            @Param("nombre") String nombre,
+            @Param("tipo") String tipo,
+            @Param("minimoSuperficie") Double minimoSuperficie
+    );
+
 }

@@ -1,8 +1,6 @@
 package com.epicentroGourmet.services.implementation;
 
-import com.epicentroGourmet.dto.PlatoDTO;
-import com.epicentroGourmet.dto.RegistroUnidadVentaDTO;
-import com.epicentroGourmet.dto.ReporteVentaDTO;
+import com.epicentroGourmet.dto.*;
 import com.epicentroGourmet.entities.*;
 import com.epicentroGourmet.repositories.*;
 import com.epicentroGourmet.services.IUnidadVentaService;
@@ -10,7 +8,7 @@ import org.hibernate.Hibernate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.epicentroGourmet.dto.ReporteMayoresCanonDTO;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.math.BigDecimal;
@@ -494,6 +492,39 @@ public class UnidadVentaService implements IUnidadVentaService {
 
         // Guardar el festival (lado propietario de la relación)
         festivalRepository.save(festival);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReporteUnidadVentaDTO> buscarConFiltros(String nombre, String tipo, Double minimoSuperficie){
+        return unidadVentaRepository.buscarConFiltros(nombre, tipo, minimoSuperficie)
+                .stream()
+                .map(this::convertirAReporteDTO)
+                .toList();
+    }
+
+    private ReporteUnidadVentaDTO convertirAReporteDTO(UnidadVenta unidad){
+        UnidadVenta unidadReal = Hibernate.unproxy(unidad, UnidadVenta.class);
+
+        String tipo;
+        if(unidadReal instanceof FoodTruck){
+            tipo = "FOOD_TRUCK";
+        }else if(unidadReal instanceof PuestoDesarmable){
+            tipo = "PUESTO_DESARMABLE";
+        }else{
+            tipo = "DESCONOCIDO";
+        }
+
+        String nombreResponsable = unidad.getResponsable() != null
+                ? unidad.getResponsable().getNombre() + " " + unidad.getResponsable().getApellido()
+                : null;
+
+        return new ReporteUnidadVentaDTO(
+                unidad.getCodigo(),
+                unidad.getNombre(),
+                tipo,
+                unidad.getSuperficie(),
+                nombreResponsable);
     }
 
 }
