@@ -270,7 +270,14 @@ Documentación interactiva (Swagger UI) disponible en el enlace: `http://localho
 * **Endpoints implementados:**
   * POST: Crea un nuevo pedido validando que el usuario sea un cajero, tenga una unidad de venta asignada y una caja abierta. Permite seleccionar platos, indicar cantidades y agregar observaciones opcionales.
   * GET: Lista los pedidos filtrando por tres parámetros obligatorios: idUnidadVenta, fechaDesde y fechaHasta.
-    
+
+### Empleado
+* **Integrante:** Altieri, Ángel Valentín
+* **Pull Request:** PR #32 [https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/32](https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/32)
+* **Endpoints implementados:**
+  * POST: Crea un empleado y se da de alta en el sistema, retornando el empleado en json. Este método únicamente lo puede usar un usuario autenticado con rol de responsable
+  * GET: Lista todos los empleados que se encuentran en la unidad de venta del usuario responsable
+  * GET (Filtros): Lista los empleados que se encuentran en la unidad de venta del usuario responsable dado estos filtros: antigüedad, especialidad y edad.
     
 
    
