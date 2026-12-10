@@ -48,4 +48,17 @@ public class UnidadVentaRestController {
         return ResponseEntity.ok(unidades);
     }
 
+    //DELETE -- Eliminar unidad de venta
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminar(Long idUnidadVenta){
+        try{
+            unidadVentaService.eliminarUnidad(idUnidadVenta);
+            return ResponseEntity.noContent().build();
+        }catch(IllegalArgumentException e){
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
+
 }

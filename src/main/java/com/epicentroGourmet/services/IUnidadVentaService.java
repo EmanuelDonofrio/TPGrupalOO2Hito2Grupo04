@@ -29,4 +29,6 @@ public interface IUnidadVentaService {
     void asignarUnidadesAFestival(Long idFestival, List<Long> idsUnidades);
 
     List<ReporteUnidadVentaDTO> buscarConFiltros(String nombre, String tipo, Double minimoSuperficie);
+
+    void eliminarUnidad(Long idUnidadVenta);
 }
