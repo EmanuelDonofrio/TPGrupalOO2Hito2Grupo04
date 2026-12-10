@@ -278,6 +278,14 @@ Documentación interactiva (Swagger UI) disponible en el enlace: `http://localho
   * POST: Crea un empleado y se da de alta en el sistema, retornando el empleado en json. Este método únicamente lo puede usar un usuario autenticado con rol de responsable
   * GET: Lista todos los empleados que se encuentran en la unidad de venta del usuario responsable
   * GET (Filtros): Lista los empleados que se encuentran en la unidad de venta del usuario responsable dado estos filtros: antigüedad, especialidad y edad.
-    
+
+### Unidad de Venta
+* **Integrante:** Aznar, Iara Yael
+* **Pull Request:** PR #34 https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/34
+* **Pull Request:** PR #35 https://github.com/EmanuelDonofrio/TPGrupalOO2Hito2Grupo04/pull/35
+* **Endpoints implementados:**
+  * POST: Registra una nueva unidad de venta (Food Truck o Puesto Desarmable) junto con su responsable, creando además su usuario con rol de responsable. Valida que el nombre de usuario y el DNI del responsable no estén registrados previamente y genera automáticamente el código único de 10 caracteres. Responde 201 si se crea correctamente o 400 si los datos son inválidos o están repetidos.
+  * GET: Lista las unidades de venta filtrando por tres parámetros opcionales: nombre (búsqueda parcial, sin distinguir mayúsculas), tipo (FOOD_TRUCK o PUESTO_DESARMABLE) y superficie mínima. El filtrado se realiza directamente en la base de datos y devuelve un DTO con código, nombre, tipo, superficie y nombre del responsable, sin exponer datos sensibles.
+  * DELETE: Elimina una unidad de venta por su id, desvinculándola de sus festivales y empleados y eliminando los platos de su menú. No permite eliminar unidades con pedidos registrados para preservar el historial de ventas. Responde 204 si se elimina, 404 si no existe o 409 si tiene pedidos.
 
    
