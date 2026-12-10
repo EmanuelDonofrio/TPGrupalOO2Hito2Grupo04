@@ -9,14 +9,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.*;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,6 +27,7 @@ public class UnidadVentaService implements IUnidadVentaService {
 
     private final IPedidoRepository pedidoRepository;
     private final IFestivalRepository festivalRepository;
+    private final IPlatoRepository platoRepository;
     private final EmpleadoService empleadoService;
 
     // Caracteres permitidos: números, mayúsculas y minúsculas
@@ -43,7 +41,8 @@ public class UnidadVentaService implements IUnidadVentaService {
                               PasswordEncoder passwordEncoder,
                               IPedidoRepository pedidoRepository,
                               IFestivalRepository festivalRepository,
-                              EmpleadoService empleadoService) {
+                              EmpleadoService empleadoService,
+                              IPlatoRepository platoRepository) {
         this.unidadVentaRepository = unidadVentaRepository;
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
@@ -52,12 +51,13 @@ public class UnidadVentaService implements IUnidadVentaService {
         this.pedidoRepository = pedidoRepository;
         this.festivalRepository = festivalRepository;
         this.empleadoService = empleadoService;
+        this.platoRepository = platoRepository;
     }
 
     // Generador de código aleatorio de 10 caracteres alfanuméricos
-    private String generarCodigoAleatorio(int longitud){
+    private String generarCodigoAleatorio(int longitud) {
         StringBuilder sb = new StringBuilder(longitud);
-        for(int i = 0; i < longitud; i++){
+        for (int i = 0; i < longitud; i++) {
             int indice = RANDOM.nextInt(CARACTERES_CODIGO.length());
             sb.append(CARACTERES_CODIGO.charAt(indice));
         }
@@ -95,16 +95,14 @@ public class UnidadVentaService implements IUnidadVentaService {
         // --- VALIDACIONES DE NEGOCIO ---
 
         // Validar que la cuenta de usuario no exista previamente
-        if(userRepository.existsByUsername(dto.getUsername())){
+        if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("La cuenta de usuario '" + dto.getUsername() + "' ya se encuentra registrada en el sistema.");
         }
 
         // Validar que el DNI del responsable no esté repetido
-        if(empleadoRepository.existsByDni(dto.getDniResponsable())){
+        if (empleadoRepository.existsByDni(dto.getDniResponsable())) {
             throw new IllegalArgumentException("Ya existe un empleado registrado con el DNI " + dto.getDniResponsable() + ".");
         }
-
-
 
 
         // 1. Obtener o crear el Rol ROLE_RESPONSABLE
@@ -134,8 +132,6 @@ public class UnidadVentaService implements IUnidadVentaService {
         responsable.setAntiguedad(0);
         responsable.setSueldoBase(100000.0);
         responsable.setUsuario(user);
-
-
 
 
         responsable = empleadoRepository.save(responsable);
@@ -174,10 +170,10 @@ public class UnidadVentaService implements IUnidadVentaService {
         return unidadVentaRepository.findAll();
     }
 
-    public List<UnidadVenta> listarPorFestival(Long idFestival){
+    public List<UnidadVenta> listarPorFestival(Long idFestival) {
         return unidadVentaRepository.findByFestivales_IdFestival(idFestival);
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public List<RankingUnidadProjection> obtenerRankingPorFestival(Long idFestival) {
@@ -255,7 +251,7 @@ public class UnidadVentaService implements IUnidadVentaService {
     // Caso de Uso 8: Plato Estrella
     @Override
     @Transactional(readOnly = true)
-    public PlatoDTO obtenerPlatoEstrella(Long idUnidadVenta, Long idFestival){
+    public PlatoDTO obtenerPlatoEstrella(Long idUnidadVenta, Long idFestival) {
         UnidadVenta unidad = unidadVentaRepository.findById(idUnidadVenta)
                 .orElseThrow(() -> new IllegalArgumentException("Unidad de venta no encontrada"));
 
@@ -266,7 +262,7 @@ public class UnidadVentaService implements IUnidadVentaService {
         // 1. Obtenemos todos los pedidos del puesto
         List<Pedido> pedidos = pedidoRepository.findByPuesto(unidad);
 
-        if (pedidos == null || pedidos.isEmpty()){
+        if (pedidos == null || pedidos.isEmpty()) {
             return null;
         }
 
@@ -279,7 +275,7 @@ public class UnidadVentaService implements IUnidadVentaService {
                         Collectors.summingLong(DetallePedido::getCantidad)
                 ));
 
-        if(conteoPorPlato.isEmpty()){
+        if (conteoPorPlato.isEmpty()) {
             return null;
         }
 
@@ -287,7 +283,7 @@ public class UnidadVentaService implements IUnidadVentaService {
         Map.Entry<Plato, Long> platoGanador = conteoPorPlato.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .orElse(null);
-        if(platoGanador == null){
+        if (platoGanador == null) {
             return null;
         }
 
@@ -337,7 +333,7 @@ public class UnidadVentaService implements IUnidadVentaService {
                 canon += festival.getCosto().getCostoElectricidad();
             }
         } else if (unidadVentaReal instanceof PuestoDesarmable puestoDesarmable) {
-            canon +=  (puestoDesarmable.getSuperficie() *  festival.getCosto().getCostoSuperficie()) - (puestoDesarmable.getTiempoMontaje() *  festival.getCosto().getCostoMontaje());
+            canon += (puestoDesarmable.getSuperficie() * festival.getCosto().getCostoSuperficie()) - (puestoDesarmable.getTiempoMontaje() * festival.getCosto().getCostoMontaje());
         }
 
         return canon;
@@ -361,9 +357,9 @@ public class UnidadVentaService implements IUnidadVentaService {
                 ? BigDecimal.ZERO
                 : BigDecimal.valueOf(
                 festival.getUnidadesDeVenta().stream()
-                        .flatMap(unidad -> unidad.getPedidos().stream())
-                        .mapToDouble(Pedido::getTotal)
-                        .sum()
+                .flatMap(unidad -> unidad.getPedidos().stream())
+                .mapToDouble(Pedido::getTotal)
+                .sum()
         );
 
         return new ReporteVentaDTO(nombreFestival, recaudacionTotal);
@@ -373,7 +369,7 @@ public class UnidadVentaService implements IUnidadVentaService {
 
         if (unidadVenta == null || festival == null) {
             throw new IllegalArgumentException(
-                "La unidad de venta y el festival son obligatorios."
+                    "La unidad de venta y el festival son obligatorios."
             );
         }
 
@@ -449,8 +445,8 @@ public class UnidadVentaService implements IUnidadVentaService {
         }
 
         return reporte.stream()
-            .limit(cantidad)
-            .collect(Collectors.toList());
+                .limit(cantidad)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -496,22 +492,22 @@ public class UnidadVentaService implements IUnidadVentaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReporteUnidadVentaDTO> buscarConFiltros(String nombre, String tipo, Double minimoSuperficie){
+    public List<ReporteUnidadVentaDTO> buscarConFiltros(String nombre, String tipo, Double minimoSuperficie) {
         return unidadVentaRepository.buscarConFiltros(nombre, tipo, minimoSuperficie)
                 .stream()
                 .map(this::convertirAReporteDTO)
                 .toList();
     }
 
-    private ReporteUnidadVentaDTO convertirAReporteDTO(UnidadVenta unidad){
+    private ReporteUnidadVentaDTO convertirAReporteDTO(UnidadVenta unidad) {
         UnidadVenta unidadReal = Hibernate.unproxy(unidad, UnidadVenta.class);
 
         String tipo;
-        if(unidadReal instanceof FoodTruck){
+        if (unidadReal instanceof FoodTruck) {
             tipo = "FOOD_TRUCK";
-        }else if(unidadReal instanceof PuestoDesarmable){
+        } else if (unidadReal instanceof PuestoDesarmable) {
             tipo = "PUESTO_DESARMABLE";
-        }else{
+        } else {
             tipo = "DESCONOCIDO";
         }
 
@@ -527,4 +523,36 @@ public class UnidadVentaService implements IUnidadVentaService {
                 nombreResponsable);
     }
 
+    @Override
+    @Transactional
+    public void eliminarUnidad(Long idUnidadVenta) {
+        UnidadVenta unidad = unidadVentaRepository.findById(idUnidadVenta)
+                .orElseThrow(() -> new IllegalArgumentException("Unidad de venta no encontrada."));
+
+        // Regla 1: Si tiene pedidos ya hechos no se puede eliminar
+        if (!unidad.getPedidos().isEmpty()) {
+            throw new IllegalArgumentException("No se puede eliminar una Unidad de venta con pedidos ya realizados.");
+        }
+
+        // Se eliminan las relaciones con los festivales
+        for (Festival festival : unidad.getFestivales()) {
+            festival.getUnidadesDeVenta().remove(unidad);
+        }
+        unidad.getFestivales().clear();
+
+        // Desenganchar los empleados
+        for (Empleado empleado : unidad.getEmpleados()) {
+            empleado.setUnidadVentaACargo(null);
+        }
+        unidad.getEmpleados().clear();
+
+        // Eliminar los platos del menu (no existen sin la unidad)
+        Set<Plato> platos = new HashSet<Plato>(unidad.getMenu());
+        unidad.getMenu().clear();
+        platoRepository.deleteAll(platos);
+
+        // Por ultimo: se elimina la unidad de venta
+        unidadVentaRepository.delete(unidad);
+
+    }
 }
